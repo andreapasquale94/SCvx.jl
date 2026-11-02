@@ -2,12 +2,14 @@
 
 Trust-region successive convexification (SCvx) on JuMP. Write the problem as an ordinary JuMP
 model, convex everywhere except for a few nonlinear constraints declared as `NonlinearEquality`
-/ `NonlinearInequality`; SCvx.jl linearizes them around the current point, solves the convex
+/ `NonlinearInequality`; `SCvx.jl` linearizes them around the current point, solves the convex
 subproblem with any MOI conic solver, and accepts or rejects the step with a merit function.
 
-Variants: `SCvxL1` (exact L1 penalty), `SCvxStar` (SCvx\*, augmented Lagrangian),
-`SCvxAL` (augmented Lagrangian updated at stationary points) and `SCvxLancelot`
-(LANCELOT outer update).
+Variants: 
+- `SCvxL1` (exact L1 penalty), 
+- `SCvxStar` (SCvx\*, augmented Lagrangian),
+- `SCvxAL` (augmented Lagrangian updated at stationary points)  
+- `SCvxLancelot` (LANCELOT outer update).
 
 ## Quick start
 
