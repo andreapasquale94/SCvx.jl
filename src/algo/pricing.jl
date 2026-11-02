@@ -113,9 +113,9 @@ end
 
 """Penalty cost for the scaled models `models[i]` of the priced terms (added to `model`)."""
 function penalty!(p::Pricing, state::PricingState, model::Model, terms, models)
-    cost = 0.0
+    cost = zero(QuadExpr)       # accumulated in place: `cost += …` would copy it for every term
     for (i, t) in enumerate(terms)
-        ispriced(t.set) && (cost += term_cost!(model, p, t.set, state.weight, state.mu[i], models[i]))
+        ispriced(t.set) && add_to_expression!(cost, term_cost!(model, p, t.set, state.weight, state.mu[i], models[i]))
     end
     return cost
 end
