@@ -16,7 +16,7 @@ struct Exact <: Mode end     # linearized model imposed as a hard constraint
 generic in the element type (ForwardDiff). `jac!(J, x)` replaces ForwardDiff. `scale`
 (positive, scalar or length `m`) divides the residual in the merit.
 """
-struct Residual{F,JF,C}
+struct Residual{F, JF, C}
     f!::F
     jac!::JF
     n::Int
@@ -36,14 +36,15 @@ struct Copying{F}
 end
 (c::Copying)(r, x) = (r .= c.f(x); r)
 
-function Residual(f, n::Integer, m::Integer; inplace=false, jac! = nothing, scale=1.0)
+function Residual(f, n::Integer, m::Integer; inplace = false, jac! = nothing, scale = 1.0)
     all(>(0), scale) || throw(ArgumentError("scale must be strictly positive"))
-    length(scale) in (1, m) || throw(ArgumentError("scale must be a scalar or have $m entries"))
+    length(scale) in (1, m) ||
+        throw(ArgumentError("scale must be a scalar or have $m entries"))
     f! = inplace ? f : Copying(f)
     x, r = zeros(n), zeros(m)
     cfg = jac! === nothing ? ForwardDiff.JacobianConfig(f!, r, x) : nothing
-    return Residual(f!, jac!, Int(n), Int(m), fill(1.0, m) .* scale, x, r, zeros(m, n),
-                    zeros(n), zeros(n), zeros(m), cfg)
+    return Residual(f!, jac!, Int(n), Int(m), fill(1.0, m) .* scale, x,
+        r, zeros(m, n), zeros(n), zeros(n), zeros(m), cfg)
 end
 
 """Residual at `x` into the evaluation buffer `re` (returned)."""
@@ -62,7 +63,7 @@ end
 _jacobian!(res, ::Nothing) = ForwardDiff.jacobian!(res.J, res.f!, res.r, res.x, res.cfg)
 function _jacobian!(res, jac!)
     res.f!(res.r, res.x)
-    jac!(res.J, res.x)
+    return jac!(res.J, res.x)
 end
 
 """Scaled value at `x` of the first-order model around the last linearization, into `re`."""
@@ -73,21 +74,21 @@ function model!(res::Residual, x::AbstractVector)
     return res.re
 end
 
-abstract type NonlinearSet{M<:Mode} <: MOI.AbstractVectorSet end
+abstract type NonlinearSet{M <: Mode} <: MOI.AbstractVectorSet end
 
 """`f(x) = 0`, see [`Residual`](@ref). `relax = false` imposes the linearization exactly."""
-struct NonlinearEquality{M,R<:Residual} <: NonlinearSet{M}
+struct NonlinearEquality{M, R <: Residual} <: NonlinearSet{M}
     residual::R
 end
 """`f(x) ≤ 0`, see [`Residual`](@ref). `relax = false` imposes the linearization exactly."""
-struct NonlinearInequality{M,R<:Residual} <: NonlinearSet{M}
+struct NonlinearInequality{M, R <: Residual} <: NonlinearSet{M}
     residual::R
 end
 
 for S in (:NonlinearEquality, :NonlinearInequality)
-    @eval function $S(f, n::Integer, m::Integer; relax::Bool=true, kw...)
+    @eval function $S(f, n::Integer, m::Integer; relax::Bool = true, kw...)
         res = Residual(f, n, m; kw...)
-        return $S{relax ? Relaxed : Exact,typeof(res)}(res)
+        return $S{relax ? Relaxed : Exact, typeof(res)}(res)
     end
 end
 
@@ -104,7 +105,7 @@ violation(::NonlinearEquality, r) = abs.(r)
 violation(::NonlinearInequality, r) = max.(r, 0.0)
 
 """A nonlinear constraint of the model: reference, set and affine arguments."""
-struct Term{S<:NonlinearSet,C,F}
+struct Term{S <: NonlinearSet, C, F}
     ref::C
     set::S
     func::F          # Vector{AffExpr} of native variables
@@ -121,7 +122,10 @@ function nonlinear_terms(model::Model)
     return terms
 end
 
-"""Values of the affine arguments of `t` at `point` (dense, indexed by variable index) into `x`."""
+"""
+Values of the affine arguments of `t` at `point` (dense, indexed by variable index) into
+`x`.
+"""
 function gather!(x::Vector{Float64}, t::Term, point::AbstractVector)
     for (i, e) in enumerate(t.func)
         x[i] = value(v -> point[index(v).value], e)
@@ -132,8 +136,9 @@ end
 """
     parallel_for(f, n, threads)
 
-Call `f(i)` for `i in 1:n` on at most `threads` threads (static schedule, contiguous chunks); serially for
-`threads == 1`. The calls must be independent: the terms of a model own their workspaces.
+Call `f(i)` for `i in 1:n` on at most `threads` threads (static schedule, contiguous
+chunks); serially for `threads == 1`. The calls must be independent: the terms of a model
+own their workspaces.
 """
 function parallel_for(f, n::Integer, threads::Integer)
     threads >= 1 || throw(ArgumentError("threads must be at least 1, got $threads"))

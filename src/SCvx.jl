@@ -5,9 +5,11 @@ import MathOptInterface as MOI
 using ForwardDiff
 using LinearAlgebra
 using Printf
+import CommonSolve: solve   # the `solve` of SciML: both can be used unqualified
 
-# The abstract types `Pricing`, `UpdateRule`, `Judge`, `Stopping` and `AbstractLogger` are extension
-# interfaces: not exported, documented where they are defined, extended with the module prefix.
+# The abstract types `Pricing`, `UpdateRule`, `Judge`, `Stopping` and `AbstractLogger` are
+# extension interfaces: not exported, documented where they are defined, extended with the
+# module prefix.
 
 # --- Configuration ------------------------------------------------------------------------
 
@@ -19,6 +21,11 @@ include("algo/config.jl")
 export NonlinearEquality, NonlinearInequality
 include("model/terms.jl")
 
+# --- Variables: initial values and scales -------------------------------------------------
+
+export Scaled
+include("model/variables.jl")
+
 # --- Evaluation of the original problem ---------------------------------------------------
 
 export Evaluation
@@ -26,15 +33,8 @@ include("model/evaluation.jl")
 
 # --- Results ------------------------------------------------------------------------------
 
-export Status,
-    CONVERGED,
-    STATIONARY_INFEASIBLE,
-    MAX_ITERATIONS,
-    TRUST_EXHAUSTED,
-    SUBPROBLEM_INFEASIBLE,
-    BACKEND_FAILURE,
-    EVALUATION_FAILURE,
-    CANCELLED
+export Status, CONVERGED, STATIONARY_INFEASIBLE, MAX_ITERATIONS, TRUST_EXHAUSTED,
+       SUBPROBLEM_INFEASIBLE, BACKEND_FAILURE, EVALUATION_FAILURE, CANCELLED
 export Trial, IterationRecord, Result, converged, multiplier
 include("algo/results.jl")
 

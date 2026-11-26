@@ -12,5 +12,6 @@ Base.@kwdef struct SolverConfig
     optimality_tol::Float64 = 1e-6
     feasibility_tol::Float64 = 1e-6
     prediction_tol::Float64 = 1e-10
+    convex_tol::Float64 = 1e-8   # accuracy of the convex solves (Clarabel's default)
     max_retries::Int = 8
 end

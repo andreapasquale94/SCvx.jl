@@ -49,7 +49,14 @@ The model you pass is never modified.
 - `relax = false` imposes the linearization as a hard constraint instead of pricing it.
 
 Prefer many small constraints (one per time step) to one big vectorized one: the Jacobians stay
-small and dense, and the subproblem stays sparse.
+small and dense, and the subproblem stays sparse. Name them as a JuMP group,
+
+```julia
+@constraint(model, defect[k = 1:N], [z[k, :]; u[k]; z[k + 1, :]] in NonlinearEquality(…))
+```
+
+which registers `model[:defect]`, names the elements `defect[1]` … `defect[N]`, and gives
+`multiplier(result, defect)` for the whole group.
 
 ## Scaling and trust region
 
@@ -57,13 +64,20 @@ The subproblems are solved in scaled steps: around the current point `x̄`,
 
     x = x̄ + S δz,   S diagonal,
 
-and the backend only sees `δz`. Choose `S` with `scales = Dict(var => s, …)` (a scalar or an
-array per variable or array of variables, 1 if unlisted) so that `δz` is of order one. Variable
-bounds stay bounds on `δz`.
+and the backend only sees `δz`. Choose `S` so that `δz` is of order one, either on the variable
 
-`TrustRegion(var => size, …; norm = Inf)` bounds `norm(δz ./ size) ≤ radius` over the listed
-variables (norm 1, 2 or `Inf`); unlisted variables are free. Sizes and radii are therefore in
-scaled units. `trust = nothing` disables the region.
+```julia
+@variable(model, x[1:2] in Scaled([2.0, 1.0]))   # an array the shape of the variables
+@variable(model, y in Scaled(3.0))
+@variable(model, z[i = 1:N], Scaled(s[i]))      # per element
+```
+
+or at the solve with `scales = Dict(var => s, …)`, which overrides `Scaled` (a scalar or an array
+per variable or array of variables, 1 if unlisted). Variable bounds stay bounds on `δz`.
+
+`TrustRegion(var => size, …; norm = Inf)` bounds `norm((x - x̄) ./ size) ≤ radius` over the
+listed variables (norm 1, 2 or `Inf`); unlisted variables are free. Sizes are physical moves per
+unit radius, so changing a scale does not change the region. `trust = nothing` disables it.
 
 ## `solve`
 
@@ -92,6 +106,10 @@ The variant constructors take the fields of `SolverConfig` as keywords (`max_ite
 pricing parameters (`penalty_initial`, `penalty_beta`, `penalty_max`, …), a `stopping` rule
 (`KKT()`, `FeasibleStationary()`, `Settled()`) and logging (`verbose = true`, or
 `logger = Logger(io; level = SILENT | INFO | FULL)`).
+
+`convex_tol` (default `1e-8`, Clarabel's) is the accuracy of the convex solves: a predicted
+decrease within it, even negative, is noise, and the step is accepted if the actual change is
+noise too. Raise it if the backend is solved more loosely.
 
 For other combinations, build the solver from its parts:
 

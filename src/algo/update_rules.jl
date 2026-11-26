@@ -1,4 +1,5 @@
-# Update rules of the augmented Lagrangian, see `pricing.jl` for `UpdateRule` and `PricingState`.
+# Update rules of the augmented Lagrangian, see `pricing.jl` for `UpdateRule` and
+# `PricingState`.
 
 """SCvx* rule: update when an accepted step decreases the merit by less than `delta`."""
 Base.@kwdef struct DeltaUpdate <: UpdateRule
@@ -37,8 +38,10 @@ function (u::DeltaUpdate)(state::PricingState, terms, e::Evaluation, step::Step)
     abs(step.actual) < delta || return false
     update_multipliers!(state, terms, e)
     state.weight = min(state.weight * u.penalty_beta, u.penalty_max)
-    floor = eps() * max(1.0, abs(step.reference_merit))   # a zero first decrease must not freeze the gate
-    state.rule = isinf(delta) ? max(abs(step.actual), floor) : max(u.delta_gamma * delta, floor)
+    # a zero first decrease must not freeze the gate
+    floor = eps() * max(1.0, abs(step.reference_merit))
+    state.rule = isinf(delta) ? max(abs(step.actual), floor) :
+                 max(u.delta_gamma * delta, floor)
     return true
 end
 

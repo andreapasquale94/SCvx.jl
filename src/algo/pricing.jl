@@ -16,7 +16,10 @@ end
 abstract type UpdateRule end
 abstract type Pricing end
 
-"""What a pricing remembers during one solve; `mu[i]` belongs to `terms[i]` (empty if unpriced)."""
+"""
+What a pricing remembers during one solve; `mu[i]` belongs to `terms[i]` (empty if
+unpriced).
+"""
 mutable struct PricingState{R}
     weight::Float64
     mu::Vector{Vector{Float64}}
@@ -25,23 +28,30 @@ mutable struct PricingState{R}
     nu::Float64
 end
 
-zero_multipliers(terms) = Vector{Float64}[zeros(ispriced(t.set) ? t.set.residual.m : 0) for t in terms]
+function zero_multipliers(terms)
+    return Vector{Float64}[zeros(ispriced(t.set) ? t.set.residual.m : 0) for t in terms]
+end
 
 # ---- per-term formulas, by dispatch on the pricing and the sense of the constraint ----
 
 """Fixed-weight exact penalty `weight * (sum|g| + sum max(h, 0))`."""
 struct L1 <: Pricing
     weight::Float64
-    L1(weight=10.0) = weight > 0 ? new(weight) : throw(ArgumentError("penalty must be strictly positive"))
+    function L1(weight = 10.0)
+        return weight > 0 ? new(weight) :
+               throw(ArgumentError("penalty must be strictly positive"))
+    end
 end
 
 """Augmented Lagrangian with a common weight; `update` decides when it changes."""
-struct AugmentedLagrangian{U<:UpdateRule} <: Pricing
+struct AugmentedLagrangian{U <: UpdateRule} <: Pricing
     update::U
     penalty_initial::Float64
-    function AugmentedLagrangian(update::U, penalty_initial=1.0) where {U<:UpdateRule}
-        penalty_initial > 0 || throw(ArgumentError("penalty_initial must be strictly positive"))
-        update.penalty_max >= penalty_initial || throw(ArgumentError("penalty_max must not be below penalty_initial"))
+    function AugmentedLagrangian(update::U, penalty_initial = 1.0) where {U <: UpdateRule}
+        penalty_initial > 0 ||
+            throw(ArgumentError("penalty_initial must be strictly positive"))
+        update.penalty_max >= penalty_initial ||
+            throw(ArgumentError("penalty_max must not be below penalty_initial"))
         return new{U}(update, penalty_initial)
     end
 end
@@ -56,23 +66,32 @@ Base.@kwdef struct LancelotLagrangian <: Pricing
     nu::Float64 = 1e-1
     gamma::Float64 = 0.9
     predicted_tol::Float64 = 1e-7
-    function LancelotLagrangian(penalty_initial, penalty_beta, penalty_max, multiplier_max, eta, nu, gamma, predicted_tol)
-        penalty_initial > 0 || throw(ArgumentError("penalty_initial must be strictly positive"))
+    function LancelotLagrangian(penalty_initial, penalty_beta, penalty_max,
+            multiplier_max, eta, nu, gamma, predicted_tol)
+        penalty_initial > 0 ||
+            throw(ArgumentError("penalty_initial must be strictly positive"))
         penalty_beta > 1 || throw(ArgumentError("penalty_beta must be greater than 1"))
-        penalty_max >= penalty_initial || throw(ArgumentError("penalty_max must not be below penalty_initial"))
-        multiplier_max > 0 || throw(ArgumentError("multiplier_max must be strictly positive"))
+        penalty_max >= penalty_initial ||
+            throw(ArgumentError("penalty_max must not be below penalty_initial"))
+        multiplier_max > 0 ||
+            throw(ArgumentError("multiplier_max must be strictly positive"))
         0 < gamma < 1 || throw(ArgumentError("gamma must be in (0, 1)"))
-        return new(penalty_initial, penalty_beta, penalty_max, multiplier_max, eta, nu, gamma, predicted_tol)
+        return new(penalty_initial, penalty_beta, penalty_max,
+            multiplier_max, eta, nu, gamma, predicted_tol)
     end
 end
 
 start(p::L1, terms, e) = PricingState(p.weight, zero_multipliers(terms), nothing, NaN, NaN)
-start(p::AugmentedLagrangian, terms, e) =
-    PricingState(p.penalty_initial, zero_multipliers(terms), start(p.update, e), NaN, NaN)
-start(p::LancelotLagrangian, terms, e) =
-    PricingState(p.penalty_initial, zero_multipliers(terms), nothing, p.eta, p.nu)
+function start(p::AugmentedLagrangian, terms, e)
+    return PricingState(
+        p.penalty_initial, zero_multipliers(terms), start(p.update, e), NaN, NaN)
+end
+function start(p::LancelotLagrangian, terms, e)
+    return PricingState(p.penalty_initial, zero_multipliers(terms), nothing, p.eta, p.nu)
+end
 
-# The penalty added to the subproblem for one priced term, from its scaled model `e` (affine).
+# The penalty added to the subproblem for one priced term, from its scaled model `e`
+# (affine).
 function term_cost!(model, ::L1, set::NonlinearEquality, w, mu, e)
     s = @variable(model, [eachindex(e)])
     @constraint(model, e .<= s)
@@ -80,19 +99,21 @@ function term_cost!(model, ::L1, set::NonlinearEquality, w, mu, e)
     return w * sum(s)
 end
 function term_cost!(model, ::L1, set::NonlinearInequality, w, mu, e)
-    s = @variable(model, [eachindex(e)], lower_bound = 0)
+    s = @variable(model, [eachindex(e)], lower_bound=0)
     @constraint(model, e .<= s)
     return w * sum(s)
 end
-term_cost!(model, ::Union{AugmentedLagrangian,LancelotLagrangian}, ::NonlinearEquality, w, mu, e) =
-    dot(mu, e) + w / 2 * dot(e, e)
+function term_cost!(model, ::Union{AugmentedLagrangian, LancelotLagrangian},
+        ::NonlinearEquality, w, mu, e)
+    return dot(mu, e) + w / 2 * dot(e, e)
+end
 function term_cost!(model, ::AugmentedLagrangian, ::NonlinearInequality, w, mu, e)
-    s = @variable(model, [i = eachindex(e)], lower_bound = -mu[i] / w)
+    s = @variable(model, [i = eachindex(e)], lower_bound=-mu[i] / w)
     @constraint(model, e .<= s)
     return dot(mu, s) + w / 2 * dot(s, s)
 end
 function term_cost!(model, ::LancelotLagrangian, ::NonlinearInequality, w, mu, e)
-    chi = @variable(model, [eachindex(e)], lower_bound = 0)
+    chi = @variable(model, [eachindex(e)], lower_bound=0)
     @constraint(model, e .<= chi)
     return dot(mu, chi) + w / 2 * dot(chi, chi)
 end
@@ -100,8 +121,10 @@ end
 # The same penalty, numerically, from a scaled residual `r`.
 term_merit(::L1, ::NonlinearEquality, w, mu, r) = w * sum(abs, r)
 term_merit(::L1, ::NonlinearInequality, w, mu, r) = w * sum(x -> max(x, 0.0), r)
-term_merit(::Union{AugmentedLagrangian,LancelotLagrangian}, ::NonlinearEquality, w, mu, r) =
-    dot(mu, r) + w / 2 * dot(r, r)
+function term_merit(
+        ::Union{AugmentedLagrangian, LancelotLagrangian}, ::NonlinearEquality, w, mu, r)
+    return dot(mu, r) + w / 2 * dot(r, r)
+end
 function term_merit(::AugmentedLagrangian, ::NonlinearInequality, w, mu, r)
     z = max.(r, -mu ./ w)
     return dot(mu, z) + w / 2 * dot(z, z)
@@ -113,9 +136,11 @@ end
 
 """Penalty cost for the scaled models `models[i]` of the priced terms (added to `model`)."""
 function penalty!(p::Pricing, state::PricingState, model::Model, terms, models)
-    cost = zero(QuadExpr)       # accumulated in place: `cost += …` would copy it for every term
+    # accumulated in place: `cost += …` would copy it for every term
+    cost = zero(QuadExpr)
     for (i, t) in enumerate(terms)
-        ispriced(t.set) && add_to_expression!(cost, term_cost!(model, p, t.set, state.weight, state.mu[i], models[i]))
+        ispriced(t.set) && add_to_expression!(cost, term_cost!(
+            model, p, t.set, state.weight, state.mu[i], models[i]))
     end
     return cost
 end
@@ -124,13 +149,14 @@ end
 function merit(p::Pricing, state::PricingState, terms, objective, scaled)
     total = 0.0
     for (i, t) in enumerate(terms)
-        ispriced(t.set) && (total += term_merit(p, t.set, state.weight, state.mu[i], scaled[i]))
+        ispriced(t.set) &&
+            (total += term_merit(p, t.set, state.weight, state.mu[i], scaled[i]))
     end
     return objective + total
 end
 
 after_accept!(::L1, state, terms, e, step) = Outcome(false, true)
-info(::Pricing, state) = Dict{Symbol,Float64}()
+info(::Pricing, state) = Dict{Symbol, Float64}()
 
 # ---- multipliers ----
 bump!(::NonlinearEquality, mu, r, w) = (mu .+= w .* r)
@@ -142,12 +168,15 @@ function update_multipliers!(state::PricingState, terms, e::Evaluation)
     end
 end
 
-"""Largest multiplier update divided by the weight: zero at a feasible, complementary point."""
+"""
+Largest multiplier update divided by the weight: zero at a feasible, complementary point.
+"""
 function multiplier_residual(state::PricingState, terms, e::Evaluation)
     worst = 0.0
     for (i, t) in enumerate(terms)
         ispriced(t.set) || continue
-        worst = max(worst, maximum(update_size(t.set, state.mu[i], e.scaled[i], state.weight); init=0.0))
+        sizes = update_size(t.set, state.mu[i], e.scaled[i], state.weight)
+        worst = max(worst, maximum(sizes; init = 0.0))
     end
     return worst
 end
@@ -155,16 +184,21 @@ update_size(::NonlinearEquality, mu, r, w) = abs.(r)
 update_size(::NonlinearInequality, mu, r, w) = abs.(max.(r, -mu ./ w))
 
 function largest_multiplier(state::PricingState)
-    return maximum((maximum(abs, m; init=0.0) for m in state.mu); init=0.0)
+    return maximum((maximum(abs, m; init = 0.0) for m in state.mu); init = 0.0)
 end
 
 function info(p::AugmentedLagrangian, state)
-    return Dict{Symbol,Float64}(Symbol("max|mu|") => largest_multiplier(state), info(p.update, state.rule)...)
+    return Dict{Symbol, Float64}(Symbol("max|mu|") => largest_multiplier(state),
+        info(p.update, state.rule)...)
 end
-info(::LancelotLagrangian, state) = Dict{Symbol,Float64}(Symbol("max|mu|") => largest_multiplier(state), :eta => state.eta)
+function info(::LancelotLagrangian, state)
+    return Dict{Symbol, Float64}(Symbol("max|mu|") => largest_multiplier(state), :eta =>
+        state.eta)
+end
 
 function after_accept!(p::AugmentedLagrangian, state, terms, e, step)
-    settled = multiplier_residual(state, terms, e) <= step.feasibility_tol   # before the update
+    # before the update
+    settled = multiplier_residual(state, terms, e) <= step.feasibility_tol
     return Outcome(p.update(state, terms, e, step), settled)
 end
 
@@ -174,9 +208,11 @@ chi(::NonlinearInequality, r) = max.(r, 0.0)
 function after_accept!(p::LancelotLagrangian, state, terms, e, step)
     step.predicted <= state.eta || return Outcome(false, false)
     chis = [chi(t.set, e.scaled[i]) for (i, t) in enumerate(terms) if ispriced(t.set)]
-    flat = reduce(vcat, chis; init=Float64[])
-    violation = maximum(abs, flat; init=0.0)
-    violation <= step.feasibility_tol && step.predicted <= p.predicted_tol && return Outcome(false, true)
+    flat = reduce(vcat, chis; init = Float64[])
+    violation = maximum(abs, flat; init = 0.0)
+    violation <= step.feasibility_tol &&
+        step.predicted <= p.predicted_tol &&
+        return Outcome(false, true)
     if norm(flat) <= state.nu
         k = 0
         for (i, t) in enumerate(terms)

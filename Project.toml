@@ -3,6 +3,7 @@ uuid = "5c0a7e53-1f0e-4a43-9a52-3d8c2b6f9a11"
 version = "0.1.0"
 
 [deps]
+CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
@@ -11,11 +12,12 @@ PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [compat]
+CommonSolve = "0.2"
 ForwardDiff = "0.10, 1"
 JuMP = "1"
 MathOptInterface = "1"
 PrecompileTools = "1"
-julia = "1.10"
+julia = "1.12"
 
 [extras]
 Clarabel = "61c947e1-3e6d-4ee4-985a-eec8c727bd6e"
