@@ -4,7 +4,7 @@ From the repository root, using Julia 1.12:
 
 ```sh
 julia --project=docs -e 'using Pkg; Pkg.instantiate()'
-julia --project=docs docs/make.jl
+julia --threads=4 --project=docs docs/make.jl
 ```
 
 Open `docs/build/index.html`. The build executes the scripts in `tutorials/` and

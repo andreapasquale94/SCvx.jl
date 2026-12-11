@@ -10,6 +10,7 @@ const TUTORIALS = [
     "Free final time" => "03_free_dilation",
     "Dubins car" => "04_dubins_car",
     "Cart-pole swing-up" => "05_cart_pole",
+    "Earth–Mars transfer" => "06_earth_mars",
 ]
 
 tutorial_dir = joinpath(@__DIR__, "..", "tutorials")
