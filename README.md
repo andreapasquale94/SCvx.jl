@@ -151,3 +151,8 @@ Solver(pricing; judge = RatioTest(), stopping = KKT(), logger = Logger(), config
 are the extension points: subtype them and add methods with the module prefix.
 
 </details>
+
+## License
+
+SCvx.jl is licensed under the [GNU General Public License, version 3](LICENSE)
+(`GPL-3.0-only`).
