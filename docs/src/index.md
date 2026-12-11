@@ -16,5 +16,6 @@ trust region based on how well the local model predicted the step.
 | [Minimum energy](tutorials/01_minimum_energy.md) | Discretize a double integrator and minimize squared control effort. |
 | [Minimum fuel](tutorials/02_minimum_fuel.md) | Model fuel use and solve for a fixed-time trajectory. |
 | [Free final time](tutorials/03_free_dilation.md) | Introduce time dilation and optimize the final time. |
+| [Dubins car](tutorials/04_dubins_car.md) | Steer around a circular obstacle and check clearance on a finer grid. |
 
 Every tutorial includes the Julia code and a link to download the original script.

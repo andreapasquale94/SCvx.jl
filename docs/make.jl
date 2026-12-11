@@ -8,6 +8,7 @@ const TUTORIALS = [
     "Minimum energy" => "01_minimum_energy",
     "Minimum fuel" => "02_minimum_fuel",
     "Free final time" => "03_free_dilation",
+    "Dubins car" => "04_dubins_car",
 ]
 
 tutorial_dir = joinpath(@__DIR__, "..", "tutorials")
