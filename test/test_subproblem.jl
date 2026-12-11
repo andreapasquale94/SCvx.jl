@@ -99,3 +99,35 @@ end
     f0, scaled = local_values(m, terms, candidate(sub), 1.0)
     @test isapprox(objective_value(sub.model), merit(p, s, terms, f0, scaled); atol = 1e-5)
 end
+
+@testset "update! matches a fresh build ($(nameof(typeof(p))))" for p in (
+    L1(5.0), AugmentedLagrangian(DeltaUpdate(), 3.0),
+    LancelotLagrangian(; penalty_initial = 3.0))
+    m = Model()
+    @variable(m, -3 <= z[1:2] <= 3)
+    @variable(m, t)
+    @objective(m, Min, (z[1] - 2)^2 + z[2]^2 + t)
+    @constraint(m, z[1] + 2z[2] <= 2.5)                       # affine
+    @constraint(m, [t; z .- 0.1] in SecondOrderCone())        # vector affine
+    @constraint(m, z[1]^2 + z[2]^2 <= 6.0)                    # quadratic: replaced
+    @constraint(m, z in NonlinearEquality(x -> [x' * x - 1], 2, 1))
+    @constraint(m, z in NonlinearInequality(x -> [x[2] - 0.1x[1]^2], 2, 1; scale = 2.0))
+    terms = nonlinear_terms(m)
+    a = initial_point(m, Dict(z => [0.5, 2.0], t => 3.0))
+    b = initial_point(m, Dict(z => [0.9, -0.4], t => 1.0))
+    s = start(p, terms, evaluate(m, terms, a))
+    trust = TrustRegion(z => 1.0, t => 1.0)
+    kw = (; scale = [2.0, 1.0, 1.0])
+    moved = Subproblem(m, terms, a, p, s, trust, Clarabel.Optimizer; kw...)
+    solve_convex!(moved, 0.5)
+    if !(p isa L1)
+        s.mu[1] .= [0.7]
+        s.mu[2] .= [0.4]
+        s.weight = 5.0
+    end
+    SCvx.update!(moved, b, s)
+    fresh = Subproblem(m, terms, b, p, s, trust, Clarabel.Optimizer; kw...)
+    @test solve_convex!(moved, 0.5) == solve_convex!(fresh, 0.5) == MOI.OPTIMAL
+    @test isapprox(objective_value(moved.model), objective_value(fresh.model); atol = 1e-6)
+    @test isapprox(candidate(moved), candidate(fresh); atol = 1e-5)
+end

@@ -55,11 +55,8 @@ function solve(solver::Solver, model::Model; trust::Union{TrustRegion, Nothing},
         throw(ArgumentError("initial: the original problem is not finite at the " *
                             "initial point"))
     state = start(pricing, terms, evaluation)
-    function build()
-        return Subproblem(model, terms, evaluation.point, pricing, state, trust,
-            optimizer; scale = S, objective_scale, attributes, threads)
-    end
-    sub = build()
+    sub = Subproblem(model, terms, evaluation.point, pricing, state, trust,
+        optimizer; scale = S, objective_scale, attributes, threads)
     log_start(logger, solver, model, terms, trust, state, optimizer, threads)
 
     radius = cfg.radius_initial
@@ -140,7 +137,7 @@ function solve(solver::Solver, model::Model; trust::Union{TrustRegion, Nothing},
                 updated = outcome.updated
                 evaluation = cand
                 # relinearize at the new reference
-                timings[:update] = @elapsed sub = build()
+                timings[:update] = @elapsed update!(sub, evaluation.point, state)
                 feasible = is_feasible(cand, cfg.feasibility_tol)
                 stop = decide(solver.stopping,
                     Progress(stationary, feasible, updated, outcome.settled))

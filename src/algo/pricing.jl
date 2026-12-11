@@ -90,32 +90,41 @@ function start(p::LancelotLagrangian, terms, e)
     return PricingState(p.penalty_initial, zero_multipliers(terms), nothing, p.eta, p.nu)
 end
 
-# The penalty added to the subproblem for one priced term, from its scaled model `e`
-# (affine).
-function term_cost!(model, ::L1, set::NonlinearEquality, w, mu, e)
+# The penalty of one priced term in the subproblem, whose scaled model is the affine `e`.
+# `penalty_vars!` adds, once, what the weight and the multipliers do not change; it returns
+# the variables the cost is written in and the constraints that contain `sign * e`, as
+# `(constraints, sign)` pairs, whose coefficients follow the linearization. `term_cost!` is
+# the cost for the current weight and multipliers (it may update bounds of the variables);
+# `e()` is the current model, for a cost written in it.
+function penalty_vars!(model, ::L1, ::NonlinearEquality, e)
     s = @variable(model, [eachindex(e)])
-    @constraint(model, e .<= s)
-    @constraint(model, -e .<= s)
-    return w * sum(s)
+    return s, [(@constraint(model, e .<= s), 1.0), (@constraint(model, -e .<= s), -1.0)]
 end
-function term_cost!(model, ::L1, set::NonlinearInequality, w, mu, e)
+function penalty_vars!(model, ::Union{L1, LancelotLagrangian}, ::NonlinearInequality, e)
     s = @variable(model, [eachindex(e)], lower_bound=0)
-    @constraint(model, e .<= s)
-    return w * sum(s)
+    return s, [(@constraint(model, e .<= s), 1.0)]
 end
-function term_cost!(model, ::Union{AugmentedLagrangian, LancelotLagrangian},
-        ::NonlinearEquality, w, mu, e)
-    return dot(mu, e) + w / 2 * dot(e, e)
+function penalty_vars!(
+        model, ::Union{AugmentedLagrangian, LancelotLagrangian}, ::NonlinearEquality, e)
+    return nothing, []
 end
-function term_cost!(model, ::AugmentedLagrangian, ::NonlinearInequality, w, mu, e)
-    s = @variable(model, [i = eachindex(e)], lower_bound=-mu[i] / w)
-    @constraint(model, e .<= s)
+function penalty_vars!(model, ::AugmentedLagrangian, ::NonlinearInequality, e)
+    s = @variable(model, [eachindex(e)])
+    return s, [(@constraint(model, e .<= s), 1.0)]
+end
+
+term_cost!(::L1, set, w, mu, s, e) = w * sum(s)
+function term_cost!(::Union{AugmentedLagrangian, LancelotLagrangian},
+        ::NonlinearEquality, w, mu, s, e)
+    y = e()
+    return dot(mu, y) + w / 2 * dot(y, y)
+end
+function term_cost!(::AugmentedLagrangian, ::NonlinearInequality, w, mu, s, e)
+    set_lower_bound.(s, -mu ./ w)
     return dot(mu, s) + w / 2 * dot(s, s)
 end
-function term_cost!(model, ::LancelotLagrangian, ::NonlinearInequality, w, mu, e)
-    chi = @variable(model, [eachindex(e)], lower_bound=0)
-    @constraint(model, e .<= chi)
-    return dot(mu, chi) + w / 2 * dot(chi, chi)
+function term_cost!(::LancelotLagrangian, ::NonlinearInequality, w, mu, s, e)
+    return dot(mu, s) + w / 2 * dot(s, s)
 end
 
 # The same penalty, numerically, from a scaled residual `r`.
@@ -134,13 +143,16 @@ function term_merit(::LancelotLagrangian, ::NonlinearInequality, w, mu, r)
     return dot(mu, chi) + w / 2 * dot(chi, chi)
 end
 
-"""Penalty cost for the scaled models `models[i]` of the priced terms (added to `model`)."""
-function penalty!(p::Pricing, state::PricingState, model::Model, terms, models)
+"""
+Penalty cost of the priced terms, in their variables `vars[i]` from `penalty_vars!` and
+their scaled models `model(i)`.
+"""
+function penalty!(p::Pricing, state::PricingState, terms, vars, model)
     # accumulated in place: `cost += …` would copy it for every term
     cost = zero(QuadExpr)
     for (i, t) in enumerate(terms)
-        ispriced(t.set) && add_to_expression!(cost, term_cost!(
-            model, p, t.set, state.weight, state.mu[i], models[i]))
+        ispriced(t.set) && add_to_expression!(cost,
+            term_cost!(p, t.set, state.weight, state.mu[i], vars[i], () -> model(i)))
     end
     return cost
 end
