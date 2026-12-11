@@ -4,7 +4,7 @@ using SCvx: Residual, evaluate!, linearize!, model!, nonlinear_terms, gather!,
             violation
 
 circle(x) = [x' * x - 1]
-function circle_model()
+function terms_circle_model()
     m = Model()
     @variable(m, z[1:2])
     @variable(m, t, start=3.0)
@@ -50,7 +50,7 @@ end
 end
 
 @testset "sets live in the JuMP model" begin
-    m, z, t, c = circle_model()
+    m, z, t, c = terms_circle_model()
     terms = nonlinear_terms(m)
     @test length(terms) == 1 && terms[1].ref == c && ispriced(terms[1].set)
     @test name(c) == "c"
@@ -62,7 +62,7 @@ end
 end
 
 @testset "initial_point" begin
-    m, z, t, _ = circle_model()
+    m, z, t, _ = terms_circle_model()
     pt = initial_point(m, Dict(z => [0.5, 2.0]))
     @test pt[index(z[1]).value] == 0.5 && pt[index(t).value] == 3.0   # start_value
     @test initial_point(m)[index(z[1]).value] == 0.0
@@ -71,7 +71,7 @@ end
 end
 
 @testset "evaluate" begin
-    m, z, t, _ = circle_model()
+    m, z, t, _ = terms_circle_model()
     terms = nonlinear_terms(m)
     e = evaluate(m, terms, initial_point(m, Dict(z => [0.5, 2.0])), 10.0)
     @test e.scaled == [[2.0]]                       # 4 / scale 2

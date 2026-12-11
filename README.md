@@ -123,9 +123,8 @@ are the extension points: subtype them and add methods with the module prefix.
 ## Examples
 
 - `examples/circle.jl`: the quick-start problem.
-- `examples/car.jl`: a car steering around two obstacles with RK4 dynamics.
-- `examples/earth_mars/`: a low-thrust Earth–Mars transfer (`earth_mars.jl`) and its
-  free-final-time variant (`earth_mars_time.jl`). These need the FDKit package.
+- `examples/car.jl`: a car steering around two obstacles with RK4 dynamics (also run by
+  the tests).
 
 ## Tests
 
