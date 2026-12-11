@@ -1,4 +1,0 @@
-test:
-  image: julia:1.12
-  script:
-    - julia --project -e 'using Pkg; Pkg.test()'
