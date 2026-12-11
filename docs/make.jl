@@ -12,6 +12,7 @@ const TUTORIALS = [
     "Cart-pole swing-up" => "05_cart_pole",
     "Earth–Mars transfer" => "06_earth_mars",
     "Rocket landing" => "07_rocket_landing",
+    "Mars aerobraking" => "08_mars_aerobraking",
 ]
 
 tutorial_dir = joinpath(@__DIR__, "..", "tutorials")
