@@ -1,5 +1,5 @@
 # A car driving to a point around two circular obstacles, with as little control effort as
-# possible (port of `examples/105_car_obstacles.py`). State z = [x, y, v, θ], control
+# possible (port of scvx's `examples/105_car_obstacles.py`). State z = [x, y, v, θ], control
 # u = [a, ω], held constant on each of the N steps; one step of the dynamics is an RK4 step.
 #
 # Each step is its own small nonlinear equality on [z_k; u_k; z_{k+1}], so the Jacobians are

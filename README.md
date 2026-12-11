@@ -120,11 +120,15 @@ Solver(pricing; judge = RatioTest(), stopping = KKT(), logger = Logger(), config
 `SCvx.Pricing`, `SCvx.UpdateRule`, `SCvx.Judge`, `SCvx.Stopping` and `SCvx.AbstractLogger`
 are the extension points: subtype them and add methods with the module prefix.
 
-## Examples
+## Tutorials
 
-- `examples/circle.jl`: the quick-start problem.
-- `examples/car.jl`: a car steering around two obstacles with RK4 dynamics (also run by
-  the tests).
+`tutorials/` holds Literate tutorials (minimum energy, minimum fuel, free final time by
+dilation). Build them, with figures, into `tutorials/build/`:
+
+```julia
+julia --project=tutorials -e 'using Pkg; Pkg.instantiate()'
+julia --project=tutorials tutorials/make.jl
+```
 
 ## Tests
 

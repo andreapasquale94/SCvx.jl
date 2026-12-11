@@ -1,7 +1,7 @@
 using SCvx, Test, JuMP
 
 @testset "car around two obstacles" begin
-    include(joinpath(@__DIR__, "..", "examples", "car.jl"))
+    include(joinpath(@__DIR__, "car.jl"))
     out = Base.invokelatest(run;
         solver = SCvxStar(; logger = Logger(devnull; level = SILENT), max_iterations = 100))
     @test converged(out.result)
