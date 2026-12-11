@@ -140,6 +140,27 @@ end
         num_variables(m), num_constraints(m; count_variable_in_set_constraints = true)) == n
 end
 
+@testset "objective sense and scale" begin
+    solver = SCvxL1(; logger = Logger(devnull; level = SILENT))
+    m = Model()
+    @variable(m, x)
+    @constraint(m, x == 1)
+    options = (; trust = nothing, optimizer = Clarabel.Optimizer)
+
+    @test converged(solve(solver, m; options...))
+
+    @objective(m, Min, x)
+    @test converged(solve(solver, m; options..., objective_scale = 2.0))
+    for scale in (0.0, -1.0, Inf, NaN)
+        @test_throws ArgumentError("objective_scale must be finite and strictly positive") solve(
+            solver, m; options..., objective_scale = scale)
+    end
+
+    @objective(m, Max, x)
+    @test_throws ArgumentError("SCvx requires a minimization or feasibility model") solve(
+        solver, m; options...)
+end
+
 @testset "logger prints a table and a summary" begin
     io = IOBuffer()
     solve_circle(SCvxStar(; logger = Logger(io; level = FULL), max_iterations = 100))

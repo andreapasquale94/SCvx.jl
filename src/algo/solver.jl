@@ -39,11 +39,18 @@ positive diagonal scale `S` (a scalar or an array, 1 if unlisted) of `x = x̄ + 
 subproblems are solved in the steps `δz`, which the trust region bounds, so choose `S` with
 `δz` of order one; `threads` is the number of threads (at most `Threads.nthreads()`, start
 Julia with `-t`) used to evaluate and linearize the nonlinear terms in parallel;
+`objective_scale` must be finite and strictly positive.
 `callback(record)` returning `false` cancels. Returns a [`Result`](@ref).
 """
 function solve(solver::Solver, model::Model; trust::Union{TrustRegion, Nothing},
         optimizer, initial = Dict(), scales = Dict(), attributes = (),
         objective_scale = 1.0, threads = Threads.nthreads(), callback = nothing)
+    objective_sense(model) == MOI.MAX_SENSE &&
+        throw(ArgumentError("SCvx requires a minimization or feasibility model"))
+    objective_scale = Float64(objective_scale)
+    (isfinite(objective_scale) && objective_scale > 0) ||
+        throw(ArgumentError("objective_scale must be finite and strictly positive"))
+
     cfg, pricing, logger = solver.config, solver.pricing, solver.logger
     terms = nonlinear_terms(model)
     S = variable_scales(model, scales)
