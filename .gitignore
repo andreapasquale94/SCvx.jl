@@ -29,3 +29,6 @@ Manifest.toml
 
 # Local scratch (e.g. examples with private dependencies)
 tmp/
+
+# Literate output copied into the documentation site at build time
+/docs/src/tutorials/

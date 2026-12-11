@@ -1,0 +1,35 @@
+#documenter .docs-main {
+    --scvx-accent: #1d766f;
+}
+
+#documenter .docs-main article.content > h1:first-child {
+    font-size: clamp(2.15rem, 5vw, 3.25rem);
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+    margin-bottom: 1rem;
+}
+
+#documenter .docs-main article.content > h1:first-child::after {
+    background: var(--scvx-accent);
+    border-radius: 0.25rem;
+    content: "";
+    display: block;
+    height: 0.22rem;
+    margin-top: 0.85rem;
+    width: 3rem;
+}
+
+#documenter article.content table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+
+#documenter article.content pre {
+    border-radius: 0.65rem;
+}
+
+#documenter article.content > p > img {
+    height: auto;
+    max-width: 100%;
+}

@@ -1,0 +1,20 @@
+# SCvx.jl
+
+**Successive convexification for JuMP models**
+
+Use JuMP to describe the convex parts of an optimization problem and mark
+nonconvex constraints with `NonlinearEquality` or `NonlinearInequality`. SCvx
+linearizes those constraints, solves a convex subproblem, and adjusts the
+trust region based on how well the local model predicted the step.
+
+[Get started](quickstart.md) · [Browse the API](api.md)
+
+## Learn by solving a trajectory problem
+
+| Tutorial | What it covers |
+| --- | --- |
+| [Minimum energy](tutorials/01_minimum_energy.md) | Discretize a double integrator and minimize squared control effort. |
+| [Minimum fuel](tutorials/02_minimum_fuel.md) | Model fuel use and solve for a fixed-time trajectory. |
+| [Free final time](tutorials/03_free_dilation.md) | Introduce time dilation and optimize the final time. |
+
+Every tutorial includes the Julia code and a link to download the original script.

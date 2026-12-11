@@ -1,17 +1,26 @@
 # SCvx.jl
 
-Trust-region successive convexification (SCvx) on JuMP. Write the problem as an ordinary JuMP
-model, convex everywhere except for a few nonlinear constraints declared as `NonlinearEquality`
-/ `NonlinearInequality`; `SCvx.jl` linearizes them around the current point, solves the convex
-subproblem with any MOI conic solver, and accepts or rejects the step with a merit function.
+[![Tests](https://github.com/andreapasquale94/SCvx.jl/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/andreapasquale94/SCvx.jl/actions/workflows/test.yml)
+[![Documentation](https://github.com/andreapasquale94/SCvx.jl/actions/workflows/docs.yml/badge.svg?branch=main)](https://andreapasquale94.github.io/SCvx.jl/)
 
-Variants: 
-- `SCvxL1` (exact L1 penalty), 
-- `SCvxStar` (SCvx\*, augmented Lagrangian),
-- `SCvxAL` (augmented Lagrangian updated at stationary points)  
-- `SCvxLancelot` (LANCELOT outer update).
+**Trust-region successive convexification for JuMP models.**
+
+Describe the convex parts of your problem in JuMP and mark nonconvex constraints with
+`NonlinearEquality` or `NonlinearInequality`. SCvx linearizes those constraints, solves a
+sequence of convex subproblems, and uses a merit function to accept or reject each step.
+
+## Installation
+
+SCvx requires Julia 1.10 or later. Install it from GitHub in your Julia environment.
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/andreapasquale94/SCvx.jl.git")
+```
 
 ## Quick start
+
+Install the example dependencies with `Pkg.add(["JuMP", "Clarabel"])`.
 
 ```julia
 using JuMP, SCvx, Clarabel
@@ -33,6 +42,27 @@ multiplier(result, circle)   # augmented-Lagrangian multiplier of the circle
 ```
 
 The model you pass is never modified.
+
+## Solver variants
+
+| Constructor | Constraint penalty |
+| --- | --- |
+| `SCvxL1` | Exact L1 penalty |
+| `SCvxStar` | SCvx* augmented Lagrangian |
+| `SCvxAL` | Augmented Lagrangian updated at stationary points |
+| `SCvxLancelot` | Augmented Lagrangian with the LANCELOT outer update |
+
+## Tests
+
+GitHub Actions runs the test suite on Julia 1.10, 1.12, and the latest stable Julia 1.x.
+To run the same suite locally from the repository root, use four Julia threads.
+
+```sh
+julia --threads=4 --project -e 'using Pkg; Pkg.test()'
+```
+
+<details>
+<summary>Modeling and solver reference</summary>
 
 ## Nonlinear constraints
 
@@ -90,7 +120,7 @@ solve(solver, model; trust, optimizer, initial = Dict(), scales = Dict(), attrib
 |---|---|
 | `initial` | starting values, `var => x` or `vars => array`; else `start_value`, else 0 |
 | `attributes` | backend attributes, e.g. `["max_threads" => 1]` |
-| `objective_scale` | divides the objective in the merit |
+| `objective_scale` | finite positive divisor for the objective in the merit |
 | `threads` | threads used to evaluate and linearize the nonlinear constraints (start Julia with `-t`) |
 | `callback` | `callback(record)` after every trial; returning `false` cancels |
 
@@ -120,18 +150,4 @@ Solver(pricing; judge = RatioTest(), stopping = KKT(), logger = Logger(), config
 `SCvx.Pricing`, `SCvx.UpdateRule`, `SCvx.Judge`, `SCvx.Stopping` and `SCvx.AbstractLogger`
 are the extension points: subtype them and add methods with the module prefix.
 
-## Tutorials
-
-`tutorials/` holds Literate tutorials (minimum energy, minimum fuel, free final time by
-dilation). Build them, with figures, into `tutorials/build/`:
-
-```julia
-julia --project=tutorials -e 'using Pkg; Pkg.instantiate()'
-julia --project=tutorials tutorials/make.jl
-```
-
-## Tests
-
-```julia
-julia --project -e 'using Pkg; Pkg.test()'
-```
+</details>
