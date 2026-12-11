@@ -102,14 +102,41 @@ clearance = minimum(hypot(rollout[i, 1] - center[1], rollout[i, 2] - center[2]) 
 
 # ## Plot the trajectory
 #
-# The blue curve is the rollout, dots are the optimized nodes, and the dashed line
+# The solid curve is the rollout, dots are the optimized nodes, and the dashed line
 # marks the inflated keep-out boundary.
 
 angles = range(0, 2π; length = 200)
 disk(r) = (center[1] .+ r .* cos.(angles), center[2] .+ r .* sin.(angles))
-plot(disk(radius)...; seriestype = :shape, color = :orange, fillalpha = 0.25,
-    linealpha = 0.6, label = "Obstacle", aspect_ratio = :equal,
+style = (; background_color = "#ffffff", background_color_inside = "#ffffff",
+    foreground_color = "#333333", gridalpha = 0.15, framestyle = :box, fontfamily = "sans-serif")
+plot(disk(radius)...; style..., seriestype = :shape, fillcolor = "#bfbfbf",
+    fillalpha = 0.24, linecolor = "#777777", label = "Obstacle", aspect_ratio = :equal,
     xlabel = "x", ylabel = "y", size = (620, 480), legend = :outerright)
-plot!(disk(keepout)...; color = :orange, linestyle = :dash, label = "Keep-out boundary")
-plot!(rollout[:, 1], rollout[:, 2]; color = :blue, linewidth = 2, label = "Rollout")
-scatter!(Z[:, 1], Z[:, 2]; color = :blue, markersize = 2.5, label = "Mesh nodes")
+plot!(disk(keepout)...; color = "#777777", linestyle = :dash, label = "Keep-out boundary")
+plot!(rollout[:, 1], rollout[:, 2]; color = "#344a5a", linewidth = 2, label = "Rollout")
+scatter!(Z[:, 1], Z[:, 2]; markercolor = "#344a5a", markerstrokewidth = 0,
+    markersize = 2, label = "Mesh nodes")
+
+# ## Animate the maneuver
+#
+# The car's nose follows the simulated heading. The trail shows the part of the
+# rollout completed so far.
+#
+# ![Animated Dubins car following the planned path around the obstacle](dubins_car.gif)
+
+body_x = [-0.045, 0.045, 0.045, 0.0, -0.045] #hide
+body_y = [-0.075, -0.075, 0.045, 0.105, 0.045] #hide
+animation = @animate for i in 1:5:size(rollout, 1) #hide
+    x, y, heading = rollout[i, :] #hide
+    sine, cosine = sincos(heading) #hide
+    plot(disk(radius)...; style..., seriestype = :shape, fillcolor = "#bfbfbf", #hide
+        fillalpha = 0.24, linecolor = "#777777", #hide
+        aspect_ratio = :equal, xlims = (-0.65, 0.85), ylims = (-0.15, 2.2), #hide
+        xlabel = "x", ylabel = "y", legend = false, size = (480, 520)) #hide
+    plot!(disk(keepout)...; color = "#777777", linestyle = :dash) #hide
+    plot!(rollout[1:i, 1], rollout[1:i, 2]; color = "#344a5a", linewidth = 2) #hide
+    plot!(x .+ cosine .* body_x .+ sine .* body_y, #hide
+        y .- sine .* body_x .+ cosine .* body_y; seriestype = :shape, fillcolor = "#344a5a", linecolor = "#344a5a") #hide
+end #hide
+gif(animation, "dubins_car.gif"; fps = 20, show_msg = false) #hide
+nothing #hide
